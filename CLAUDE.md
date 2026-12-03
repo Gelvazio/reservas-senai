@@ -9,11 +9,11 @@ HTML + CSS + JavaScript vanilla num único arquivo.
 
 | Arquivo | Papel |
 |---|---|
-| `index.html` | Todo o app (HTML, CSS e JS inline, ~74 KB). É a página servida em `/reservas-senai/`. |
+| `index.html` | Todo o app (HTML, CSS e JS inline, ~27 KB). É a página servida em `/reservas-senai/`. |
 | `reservas.html` | **Cópia idêntica** de `index.html`. Qualquer alteração deve ir nos dois arquivos (conferir com `diff -q index.html reservas.html`). |
 | `favicon.svg` | Ícone do app (aba do navegador e PWA): quadrado azul `#0b4f9c` com a palavra SENAI. Não é o arquivo oficial da marca; trocar por ele se houver. |
 | `manifest.json` | Manifesto PWA (`standalone`, tema `#0b4f9c`), com `favicon.svg` como ícone. |
-| `sw.js` | Service worker. Cache `reservas-v22`, estratégia network-first com fallback para o cache. |
+| `sw.js` | Service worker. Cache `reservas-v28`, estratégia network-first com fallback para o cache. |
 
 `index.html` e `reservas.html` precisam ficar iguais. Se o service worker listar arquivos novos, ou se o
 comportamento de cache mudar, incremente a versão em `const C="reservas-vNN"` para invalidar o cache antigo.
@@ -24,17 +24,18 @@ comportamento de cache mudar, incremente a versão em `const C="reservas-vNN"` p
 no navegador do visitante:
 
 1. `discover()` descobre a lista de abas buscando `.../htmlview` e interpretando o HTML (`parseTabList`).
-   Se falhar, usa a lista guardada em `localStorage` (`reservas_tablist_*`) e, por último, a lista do snapshot.
+   Se falhar, usa a lista guardada em `localStorage` (`reservas_tablist_*`) Sem nenhuma das duas, a atualização falha.
 2. `load2()` baixa cada aba em CSV por `.../export?format=csv&gid=...`, com `gviz/tq?tqx=out:csv` como
    alternativa. Se qualquer aba falhar, a atualização inteira é descartada e o app segue com o que já tem.
 3. `setData()` faz o parse (`parseTab`) e redesenha. Se o CSV não mudou desde a última vez (`SIG`), não redesenha.
 
-**Dados de reserva em cascata (do mais novo ao mais antigo):** planilha ao vivo → cache em `localStorage`
-(`reservas_v3_*`, só vale se `ts >= SNAP_TS`) → `SNAP`, o snapshot embutido no próprio HTML.
-`SNAP_TS` é o timestamp (ms) do snapshot e define quando o cache local fica obsoleto.
+**Dados de reserva (do mais novo ao mais antigo):** planilha ao vivo → cache em `localStorage`
+(`reservas_v3_*`, com o `ts` da última carga). **Não há snapshot embutido** (removido em 2026-12-03, LGPD):
+na primeira visita sem rede, a lista de semanas mostra "Sem conexão com a planilha e sem dados salvos neste
+aparelho"; enquanto a primeira carga não termina, mostra "⏳ Carregando reservas da planilha…" (`LAST=0`).
 
 **Atualização.** Automática a cada 10 minutos (`setInterval`, só com a aba visível), ao voltar para a aba e
-pelo botão "🔄 Atualizar agora". A query `?offline` desliga a busca automática (útil para testar o snapshot).
+pelo botão "🔄 Atualizar agora". A query `?offline` desliga a busca automática (usa só o cache local).
 
 **Classificação de abas** (`classify`, pelo nome da aba, sem acento e em maiúsculas):
 `CARRO` → carros · `MAPA` ou `SALA` → salas · `CONTATO` → contatos (`flat`) · demais abas são ignoradas.
@@ -80,12 +81,13 @@ nomes de lugares em `PLACES`). É heurístico: pode errar com apelidos, abrevia�
 - abas `CONTATO*` são ignoradas;
 - qualquer aba cujo CSV case com a regex `SENS` (e-mail ou telefone) é **descartada por inteiro** antes de exibir.
 
-⚠️ **Esse filtro só protege a exibição.** O repositório é público e o `SNAP` embutido no HTML contém
-nomes completos de colaboradores, placas de veículos, destinos e horários de deslocamento. Isso são dados
-pessoais (LGPD) visíveis para qualquer pessoa no código-fonte e no histórico do git. Regras:
-- **Nunca** colocar e-mails, telefones, CPF ou documentos no snapshot nem em qualquer arquivo do repositório.
-- Ao atualizar o `SNAP`, preferir dados minimizados ou anonimizados; avaliar se o snapshot precisa existir.
-- Remover dados do HTML atual **não** os remove do histórico do git; tratar isso como decisão separada.
+⚠️ **Esse filtro só protege a exibição.** O repositório é público. O snapshot `SNAP`, que embutia no HTML
+nomes completos de colaboradores, placas de veículos, destinos e horários, foi removido em 2026-12-03.
+Regras:
+- **Nunca** colocar dados da planilha (nomes, placas, e-mails, telefones, CPF, documentos) em arquivo do
+  repositório: os dados só chegam ao navegador do visitante, lidos da planilha ao vivo.
+- O snapshot antigo **continua no histórico do git** (commits até `db26872`); limpar o histórico é decisão
+  separada.
 
 ## Convenções de código
 
@@ -100,12 +102,12 @@ pessoais (LGPD) visíveis para qualquer pessoa no código-fonte e no histórico 
 Não há suíte de testes. Servir a pasta e abrir no navegador:
 
 ```bash
-python3 -m http.server 8000   # depois abrir http://localhost:8000/?offline
+python3 -m http.server 8000   # depois abrir http://localhost:8000/
 ```
 
-- `?offline` usa o snapshot e não acessa a planilha: bom para testar parsing e interface.
-- Sem `?offline` o app tenta a planilha real. Em redes que bloqueiam `docs.google.com` ele cai no snapshot
-  e mostra "offline (sem conexão com a planilha)".
+- O app lê a planilha real. Em redes que bloqueiam `docs.google.com` ele usa o cache local (se houver) e
+  mostra "offline (sem conexão com a planilha)".
+- `?offline` não acessa a planilha e usa só o cache local: abrir uma vez sem a query para encher o cache.
 - Depois de mexer no `sw.js` ou no HTML, recarregar com o cache limpo (DevTools → Application → Clear storage),
   porque o service worker mantém a versão anterior.
 
