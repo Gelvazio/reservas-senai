@@ -1,0 +1,5 @@
+# Regras de IA e ganchos locais (rules-local): ficam só no disco, o repositório é público
+rules-local/
+.claude/
+.codex/
+.agents/
