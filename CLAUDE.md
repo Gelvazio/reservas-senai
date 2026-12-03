@@ -117,21 +117,3 @@ python3 -m http.server 8000   # depois abrir http://localhost:8000/
 2. Se alterou o comportamento de cache, incrementar a versão em `sw.js`.
 3. Atualizar este `CLAUDE.md` se mudou estrutura, formato de dados ou regras acima.
 4. Commit em português com mensagem descritiva e push.
-
-<!-- rules-local:inicio -->
-## Regras globais (rules-local)
-
-No início da sessão, antes do primeiro pedido, rode na raiz do projeto:
-
-```
-node rules-local/sessao.mjs
-```
-
-Leia as linhas que começam com `rules-local:`:
-
-- `versão igual`, `sem acesso`, `nuvem inconsistente` ou `outra sessão`: siga o pedido.
-- `DISPARAR A SINCRONIZAÇÃO DE TASKS`: faça a sincronização de tasks antes do pedido, como manda
-  `rules-local/regras/rules-local.md`.
-
-Não edite a pasta `rules-local/` à mão. Ela é gerada pelo script.
-<!-- rules-local:fim -->
